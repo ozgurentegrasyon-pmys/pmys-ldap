@@ -2,6 +2,8 @@
 
 PMYS Politika modülünün kullanıcı ve grup dizinini OpenLDAP üzerinde çalıştırır. İlk açılışta dizin kökünü oluşturur. Sonraki açılışlarda kayıtları `/var/lib/ldap` biriminden okur.
 
+[PMYS 0.1.8](https://github.com/ozgurentegrasyon-pmys/pmys/tree/v0.1.8) · [Docker Hub](https://hub.docker.com/r/cserma/pmys-ldap/tags?name=0.1.8)
+
 ## Derleme
 
 ```sh
