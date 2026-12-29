@@ -61,6 +61,30 @@ def main():
         secret.flush()
         password_hash = run(["slappasswd", "-T", secret.name])
 
+    tls = os.environ.get("PMYS_LDAP_TLS") == "1"
+    listeners = "ldap://0.0.0.0:389/"
+    transport = []
+    permissions = []
+    if tls:
+        listeners += " ldaps://0.0.0.0:636/"
+        transport = [
+            "TLSCACertificateFile /var/lib/ldap/tls/ca.crt",
+            "TLSCertificateFile /var/lib/ldap/tls/server.crt",
+            "TLSCertificateKeyFile /var/lib/ldap/tls/server.key",
+            "TLSVerifyClient demand",
+            "TLSProtocolMin 3.3",
+        ]
+        permissions = [
+            "access to dn.subtree="
+            + quoted("ou=Organizations," + base)
+            + " attrs=entry,objectClass,uid,uidNumber,gidNumber,cn,gecos,homeDirectory,loginShell,"
+            "entryUUID,modifyTimestamp,pwdAccountLockedTime,shadowExpire",
+            "  by dn.exact=" + quoted(bind) + " manage",
+            "  by self read",
+            "  by tls_ssf=128 read",
+            "  by * none",
+        ]
+
     def configuration(database):
         lines = [
             "include /etc/ldap/schema/core.schema",
@@ -73,6 +97,7 @@ def main():
             "moduleload back_mdb",
             "moduleload ppolicy",
             "threads 4",
+            *transport,
             "database mdb",
             "maxsize 1073741824",
             "suffix " + quoted(base),
@@ -86,6 +111,7 @@ def main():
             "  by self write",
             "  by anonymous auth",
             "  by * none",
+            *permissions,
             "access to *",
             "  by dn.exact=" + quoted(bind) + " manage",
             "  by self read",
@@ -173,7 +199,7 @@ def main():
             "-f",
             str(config),
             "-h",
-            "ldap://0.0.0.0:389/",
+            listeners,
             "-u",
             "openldap",
             "-g",
@@ -182,8 +208,9 @@ def main():
     )
 
 
-try:
-    main()
-except Exception as error:
-    print(str(error), file=sys.stderr)
-    raise SystemExit(1)
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(str(error), file=sys.stderr)
+        raise SystemExit(1)
